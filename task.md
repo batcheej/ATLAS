@@ -1,0 +1,27 @@
+# Tasks
+
+- [x] Project Initialization <!-- id: 0 -->
+    - [x] Create implementation plan <!-- id: 1 -->
+    - [x] Set up project structure and virtual environment <!-- id: 2 -->
+    - [x] Install core dependencies (FastAPI, LangChain/ChromaDB, etc.) <!-- id: 3 -->
+- [x] Core Infrastructure <!-- id: 4 -->
+    - [x] Implement Document Ingestor (PDF, PPTX processing) <!-- id: 5 -->
+    - [x] Implement Text/Image Extraction Logic <!-- id: 6 -->
+    - [x] Set up RAG Pipeline (ChromaDB + Embeddings) <!-- id: 7 -->
+- [x] AI Orchestration <!-- id: 8 -->
+    - [x] Implement Ollama Client Wrapper <!-- id: 9 -->
+    - [x] Implement ComfyUI Client Wrapper <!-- id: 10 -->
+    - [x] Add Configuration UI for AI Service URLs <!-- id: 24 -->
+    - [ ] Design System Prompts for Instructional Design <!-- id: 11 -->
+- [ ] Lesson Generation Engine <!-- id: 12 -->
+    - [x] Implement Lesson Planner (Structure & Sequencing) <!-- id: 13 -->
+    - [x] Implement Content Generator (Text & Activities) <!-- id: 14 -->
+    - [x] Implement Media Asset Manager <!-- id: 15 -->
+    - [x] Implement HTML5/H5P Assembler <!-- id: 16 -->
+- [x] UI Development <!-- id: 17 -->
+    - [x] Build File Upload Interface <!-- id: 18 -->
+    - [x] Build Progress Dashboard <!-- id: 19 -->
+    - [x] Build Lesson Previewer <!-- id: 20 -->
+- [ ] Verification & Polish <!-- id: 21 -->
+    - [ ] End-to-end test with sample PDF <!-- id: 22 -->
+    - [ ] Verify offline capabilities <!-- id: 23 -->

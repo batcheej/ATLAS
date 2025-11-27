@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AITLG - Lesson Generator</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .container {
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            background: white;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 20px;
+            display: none;
+            border-radius: 8px;
+        }
+
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .loading {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .lesson-info {
+            margin: 15px 0;
+        }
+
+        .lesson-info ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .next-step {
+            margin-top: 15px;
+            font-weight: bold;
+            color: #0056b3;
+        }
+
+        .open-lesson-btn {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 12px 24px;
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .open-lesson-btn:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>AITLG - Lesson Generator</h1>
+
+    <div class="container">
+        <h2>Configuration</h2>
+        <label>Ollama URL: <input type="text" id="ollamaUrl" value="http://localhost:11434"></label><br><br>
+        <label>LLM Model: <input type="text" id="llmModel" value="llama3.1:8b"></label><br><br>
+        <label>ComfyUI URL: <input type="text" id="comfyUrl" value="http://localhost:8188"></label><br>
+        <label><input type="checkbox" id="enableComfy"> Enable ComfyUI Image Generation</label><br><br>
+        <button onclick="updateConfig()">Save Configuration</button>
+    </div>
+
+    <div class="container">
+        <h2>Upload Source Document</h2>
+        <input type="file" id="fileInput" accept=".pdf,.ppt,.pptx">
+        <button onclick="uploadFile()">Upload & Process</button>
+    </div>
+
+    <div class="container" id="generationSection" style="display:none;">
+        <h2>Lesson Generation</h2>
+        <p>File processed: <span id="processedFilename"></span></p>
+        <button onclick="generateLesson()">Generate Lesson Plan</button>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <script>
+        async function loadConfig() {
+            try {
+                const response = await fetch('/config');
+                const config = await response.json();
+                document.getElementById('ollamaUrl').value = config.ollama_url;
+                document.getElementById('llmModel').value = config.llm_model;
+                document.getElementById('comfyUrl').value = config.comfyui_url;
+                document.getElementById('enableComfy').checked = config.enable_comfyui;
+            } catch (e) {
+                console.error("Failed to load config", e);
+            }
+        }
+
+        async function updateConfig() {
+            const ollamaUrl = document.getElementById('ollamaUrl').value;
+            const llmModel = document.getElementById('llmModel').value;
+            const comfyUrl = document.getElementById('comfyUrl').value;
+            const enableComfy = document.getElementById('enableComfy').checked;
+
+            try {
+                const response = await fetch('/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ollama_url: ollamaUrl,
+                        llm_model: llmModel,
+                        comfyui_url: comfyUrl,
+                        enable_comfyui: enableComfy
+                    })
+                });
+                const result = await response.json();
+                alert('Configuration updated!');
+            } catch (e) {
+                alert('Failed to update config: ' + e);
+            }
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const statusDiv = document.getElementById('status');
+
+            if (!fileInput.files[0]) {
+                alert('Please select a file');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            statusDiv.style.display = 'block';
+            statusDiv.innerHTML = '<div class="loading">📤 Uploading and processing document...</div>';
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'processed') {
+                    statusDiv.innerHTML = `
+                        <div class="success">
+                            <h3>✅ Document Processed Successfully!</h3>
+                            <p><strong>File:</strong> ${result.filename}</p>
+                            <p><strong>Chunks Added:</strong> ${result.chunks_added || 'N/A'}</p>
+                            <p><strong>Images Extracted:</strong> ${result.images_extracted || 0}</p>
+                            <p class="next-step">👉 Click "Generate Lesson Plan" below to continue</p>
+                        </div>
+                    `;
+                    document.getElementById('generationSection').style.display = 'block';
+                    document.getElementById('processedFilename').innerText = result.filename;
+                } else {
+                    statusDiv.innerHTML = `<div class="error">❌ Processing failed: ${JSON.stringify(result)}</div>`;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="error">❌ Error: ${error}</div>`;
+            }
+        }
+
+        async function generateLesson() {
+            const filename = document.getElementById('processedFilename').innerText;
+            const statusDiv = document.getElementById('status');
+
+            statusDiv.innerHTML = '<div class="loading">🤖 Generating lesson plan... This may take a while.<br><small>The AI is analyzing your content and creating interactive modules...</small></div>';
+
+            try {
+                const response = await fetch('/generate?filename=' + encodeURIComponent(filename), {
+                    method: 'POST'
+                });
+                const result = await response.json();
+
+                if (result.status === 'completed') {
+                    const plan = result.plan;
+                    const modulesHtml = plan.modules ? plan.modules.map(m =>
+                        `<li><strong>${m.title}</strong> - ${m.topics.join(', ')}</li>`
+                    ).join('') : '';
+
+                    statusDiv.innerHTML = `
+                        <div class="success">
+                            <h3>🎉 Lesson Generated Successfully!</h3>
+                            <div class="lesson-info">
+                                <p><strong>Title:</strong> ${plan.title || 'Untitled'}</p>
+                                <p><strong>Modules:</strong></p>
+                                <ul>${modulesHtml}</ul>
+                            </div>
+                            <a href="${result.lesson_url}" target="_blank" class="open-lesson-btn">
+                                📚 Open Interactive Lesson
+                            </a>
+                        </div>
+                    `;
+                } else if (result.error) {
+                    statusDiv.innerHTML = `<div class="error">❌ Generation failed: ${result.error}</div>`;
+                } else {
+                    statusDiv.innerHTML = `<div class="error">❌ Unexpected response: ${JSON.stringify(result)}</div>`;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="error">❌ Error generating lesson: ${error}</div>`;
+            }
+        }
+
+        window.onload = loadConfig;
+    </script>
+</body>
+
+</html>
